@@ -35,6 +35,7 @@ jobs:
           VERSION_NAME: ${{ inputs.version_name }}
         run: |
           set -euo pipefail
+          test -n "$PRIVATE_PEM"
           apk="work/$ASSET"
           sha="$(sha256sum "$apk" | cut -d' ' -f1)"
           url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${ASSET}"
