@@ -1,0 +1,56 @@
+name: Publicar update mobile 0.56
+
+on:
+  workflow_dispatch:
+    inputs:
+      channel: { required: true, type: choice, options: [test, stable] }
+      tag: { required: true, type: string }
+      asset_name: { required: true, type: string }
+      version_code: { required: true, type: string }
+      version_name: { required: true, type: string }
+
+permissions:
+  contents: write
+
+jobs:
+  sign-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Baixar APK enviado pelo Builder
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          ASSET: ${{ inputs.asset_name }}
+        run: |
+          mkdir -p work
+          gh release download "$TAG" --pattern "$ASSET" --dir work
+      - name: Assinar manifesto e atualizar canal
+        env:
+          PRIVATE_PEM: ${{ secrets.MOBILE_UPDATE_PRIVATE_PEM }}
+          CHANNEL: ${{ inputs.channel }}
+          TAG: ${{ inputs.tag }}
+          ASSET: ${{ inputs.asset_name }}
+          VERSION_CODE: ${{ inputs.version_code }}
+          VERSION_NAME: ${{ inputs.version_name }}
+        run: |
+          set -euo pipefail
+          apk="work/$ASSET"
+          sha="$(sha256sum "$apk" | cut -d' ' -f1)"
+          url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${ASSET}"
+          printf '%s' "$PRIVATE_PEM" > work/update-private.pem
+          printf '%s\n%s\n%s\n%s' "$CHANNEL" "$VERSION_CODE" "$sha" "$url" > work/canonical.txt
+          openssl dgst -sha256 -sign work/update-private.pem -out work/signature.der work/canonical.txt
+          signature="$(base64 -w0 work/signature.der)"
+          mkdir -p "mobile056/$CHANNEL"
+          jq -n --arg channel "$CHANNEL" --argjson versionCode "$VERSION_CODE" \
+            --arg versionName "$VERSION_NAME" --arg sha256 "$sha" --arg url "$url" \
+            --arg signature "$signature" --arg createdAtUtc "$(date -u +%FT%TZ)" \
+            '{schema:1,package:"com.oldguys.mobile056",channel:$channel,versionCode:$versionCode,versionName:$versionName,sha256:$sha256,url:$url,signature:$signature,createdAtUtc:$createdAtUtc}' \
+            > "mobile056/$CHANNEL/manifest.json"
+          rm -f work/update-private.pem work/canonical.txt work/signature.der
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add "mobile056/$CHANNEL/manifest.json"
+          git commit -m "mobile056: publicar $CHANNEL $VERSION_NAME ($VERSION_CODE)"
+          git push
