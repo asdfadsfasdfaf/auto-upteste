@@ -12,6 +12,12 @@ on:
 permissions:
   contents: write
 
+# Publicações do mesmo canal precisam terminar na ordem. Sem isto, uma
+# execução antiga pode acabar depois e rebaixar o manifesto dos jogadores.
+concurrency:
+  group: mobile056-${{ inputs.channel }}
+  cancel-in-progress: false
+
 jobs:
   sign-and-publish:
     runs-on: ubuntu-latest
@@ -36,6 +42,16 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$PRIVATE_PEM"
+          git pull --ff-only origin "${GITHUB_REF_NAME}"
+          manifest="mobile056/$CHANNEL/manifest.json"
+          current=0
+          if test -f "$manifest"; then
+            current="$(jq -r '.versionCode // 0' "$manifest")"
+          fi
+          if test "$current" -ge "$VERSION_CODE"; then
+            echo "Manifesto atual $current já é igual ou mais novo que $VERSION_CODE; downgrade recusado."
+            exit 0
+          fi
           apk="work/$ASSET"
           sha="$(sha256sum "$apk" | cut -d' ' -f1)"
           url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${ASSET}"
