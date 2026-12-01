@@ -1,64 +1,60 @@
 #!/usr/bin/env bash
-# Sync the exact R212 mobile overlay and the existing Android native source.
-# Does not change the signed update manifests, releases or publication workflow.
+# Publish R212 into the PRIVATE repository actually read by ReStumbledBuilder.
+# The public APK feed, signed manifests and releases are left untouched.
 set -euo pipefail
-repo=https://github.com/asdfadsfasdfaf/auto-upteste.git
-zip=${1:-/sdcard/Download/OldGuys_056_R212_Mobile.zip}
-jni=${2:-/sdcard/ReStumbledBuilder/0.56/project/native/jni}
+zip="${1:-/sdcard/Download/OldGuys_056_R212_Mobile.zip}"
+repo="https://github.com/asdfadsfasdfaf/old-guys-0.56.git"
 test -f "$zip" || { echo "ZIP nao encontrado: $zip" >&2; exit 1; }
-test -f "$jni/Main.cpp" || { echo "Projeto JNI nao encontrado: $jni" >&2; exit 1; }
+gh auth status
+gh auth setup-git
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-git clone --branch main --single-branch "$repo" "$work/repo"
-python - "$zip" "$jni" "$work/repo/source/mobile056/native/jni" <<'PY'
-import hashlib, pathlib, re, shutil, sys, zipfile
-archive, base, dest = map(pathlib.Path, sys.argv[1:])
+git clone --depth 1 --filter=blob:none --sparse --branch main "$repo" "$work/repo"
+cd "$work/repo"
+git sparse-checkout set Mobile056Project
+python3 - "$zip" <<'PY'
+import hashlib, json, pathlib, sys, zipfile
+archive = pathlib.Path(sys.argv[1])
 expected = "dea567f8e0116606dd78611a79f2f5b24981814e860029834d3578d13b13401e"
 if hashlib.sha256(archive.read_bytes()).hexdigest() != expected:
-    raise SystemExit("SHA-256 diferente da R212 verificada; use o ZIP correto.")
-suffixes = {".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".inl", ".inc", ".s", ".asm", ".mk", ".cmake", ".java", ".kt"}
-skip = {".git", "build", "obj", "libs", ".gradle", ".cxx", "__pycache__"}
-count = 0
-for p in sorted(base.rglob("*")):
-    rel = p.relative_to(base)
-    if p.is_symlink() or not p.is_file() or skip.intersection(rel.parts):
-        continue
-    if p.suffix.lower() not in suffixes and p.name not in {"CMakeLists.txt", "Makefile"}:
-        continue
-    q = dest / rel
-    q.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(p, q)
-    count += 1
+    raise SystemExit("SHA-256 incorreto: use o ZIP R212 original.")
+root = pathlib.Path("Mobile056Project")
 with zipfile.ZipFile(archive) as z:
     if z.testzip() is not None:
         raise SystemExit("ZIP corrompido.")
-    names = [n for n in z.namelist() if n.startswith("codigo/") and not n.endswith("/")]
-    for n in names:
-        rel = pathlib.PurePosixPath(n).relative_to("codigo")
-        if ".." in rel.parts or rel.is_absolute():
-            raise SystemExit("Caminho inseguro no ZIP.")
-        q = dest.joinpath(*rel.parts)
-        q.parent.mkdir(parents=True, exist_ok=True)
-        q.write_bytes(z.read(n))
-    if b"OLDGUYS_REV212" not in (dest/"Main.cpp").read_bytes():
-        raise SystemExit("Revisao incorreta.")
-# Block recognizable private keys and GitHub credentials. This is not a full security audit.
-secret = re.compile(rb"-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}")
-for p in dest.rglob("*"):
-    if p.is_file() and secret.search(p.read_bytes()):
-        raise SystemExit("Possivel credencial em " + str(p.relative_to(dest)) + "; revise antes de publicar.")
-print(f"Arquivos-base copiados: {count}; arquivos R212 aplicados: {len(names)}")
+    main = z.read("codigo/Main.cpp")
+    blob = hashlib.sha1(b"blob " + str(len(main)).encode() + b"\0" + main).hexdigest()
+    if blob != "715a021db6ff62638b24fd3dc413f3dfb95249fe" or b"OLDGUYS_REV212" not in main:
+        raise SystemExit("Main.cpp nao corresponde a R212.")
+    count = 0
+    for info in z.infolist():
+        if info.is_dir() or not info.filename.startswith("codigo/"):
+            continue
+        rel = pathlib.PurePosixPath(info.filename)
+        if rel.is_absolute() or ".." in rel.parts:
+            raise SystemExit("Caminho invalido no ZIP.")
+        target = root.joinpath(*rel.parts)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(z.read(info))
+        count += 1
+    meta = json.loads(z.read("contexto/projeto.json"))
+    meta["revision"] = "R212"
+    meta["description"] = "R212 mobile: codigo nativo sincronizado do ZIP verificado."
+    target = root / "contexto/projeto.json"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+print(f"{count} arquivos de codigo R212 aplicados. Updater original preservado.")
 PY
-cd "$work/repo"
-git add -- source/mobile056/native/jni
+git add -- Mobile056Project/codigo Mobile056Project/contexto/projeto.json
 git diff --cached --stat
 if git diff --cached --quiet; then
-  echo "Nenhuma alteracao de codigo para publicar."
+  echo "Codigo R212 ja sincronizado."
   exit 0
 fi
-echo "ATENCAO: auto-upteste e publico. Revise os arquivos/configuracoes antes do push."
-read -r -p "Publicar o codigo listado na main? Digite SIM: " answer
-[[ "$answer" == SIM ]] || exit 0
-git commit -m "mobile056: sincronizar codigo nativo R212"
+git -c user.name="Old Guys Mobile" -c user.email="mobile-sync@users.noreply.github.com" commit -m "mobile056: synchronize verified R212 native source"
 git push origin HEAD:main
-git rev-parse HEAD
+head=$(git rev-parse HEAD)
+remote=$(git ls-remote origin refs/heads/main | cut -f1)
+test "$head" = "$remote"
+echo "Commit remoto confirmado: $head"
+echo "Agora sincronize old-guys-0.56 / Mobile056Project no Builder."
