@@ -2,10 +2,10 @@
   "schema": 1,
   "package": "com.oldguys.mobile056",
   "channel": "test",
-  "versionCode": 1796172862,
+  "versionCode": 1796174166,
   "versionName": "0.56",
-  "sha256": "a2b276db5830b5b56db3f1e34f74f686b00ea818ce9bcce862964511fe58b8a0",
-  "url": "https://github.com/asdfadsfasdfaf/auto-upteste/releases/download/mobile056-test-1796172862/OldGuys-056-test-1796172862.apk",
-  "signature": "MIGIAkIAtQR2wCXQa98OFRj/g0teCgTZ4e+64php2cHeB0LaTz2XDBbaydOtg+FXYLoYBqcEa3trbFJJ1eep3saBdtY+JCACQgC8nBhpjlEI+RNR/yfGvZFH+JfTSBi5NUo8ZkRf66BHezsURQtM9p7G+/CCu0N7HlX7Oy3v8g8Em4OCcT2AC9taBg==",
-  "createdAtUtc": "2026-12-02T00:55:32Z"
+  "sha256": "28cbc65618b90aedd5fe1e81612b1f5eb41000939e4fd64c1e4fa4e25de67431",
+  "url": "https://github.com/asdfadsfasdfaf/auto-upteste/releases/download/mobile056-test-1796174166/OldGuys-056-test-1796174166.apk",
+  "signature": "MIGHAkIB+tN8ICScRLLDdyhz5nOXuee9SC5o/yvEpTDQgkCQlNZA2l6n+RfxoORePzrhS1QKTk3Y2kWxmADefw/a9XHtIacCQX2j8ucrQMtzv5DKF57xtBJtYOIth74/znKlv8u1i+2gDm2gDor853/4QCQehd8pI1YI4OxSax60z6D2CYTuIEI6",
+  "createdAtUtc": "2026-12-02T01:17:13Z"
 }
