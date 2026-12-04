@@ -1,0 +1,8 @@
+# Nexus Log Terminal 1.0
+APK independente: com.nexus.logterminal (não substitui o Builder com.termux nem o Old Guys com.oldguys.mobile056).
+
+Android 8+; para logs reais de outros aplicativos use Shizuku, iniciado por depuração sem fio no Android 11+, e autorize o terminal. Sem Shizuku, o shell local tem somente as permissões concedidas ao próprio APK. Como alternativa para logcat, via PC: adb shell pm grant com.nexus.logterminal android.permission.READ_LOGS (Android 13+ pode pedir confirmação). O shell local não ganha privilégios ADB.
+
+Abra o aplicativo, selecione Shizuku, Conectar, autorize e aguarde a confirmação. Toque OLD GUYS, BUILDER, CRASH, AO VIVO ou TUDO para preencher o comando e Executar. AO VIVO pode continuar ao alternar para o jogo; volte e toque Parar. TXT salva ou compartilha o arquivo integral capturado, não apenas a prévia. Limite: 8 milhões de caracteres ou 15 minutos por execução, dez arquivos recentes internos. Os buffers do Android são finitos; reproduza o problema imediatamente antes da captura. BUILDER coleta logcat do pacote com.termux; não lê arquivos privados do Builder nem seu console interno. Comandos independentes, sem sessão interativa, stdin ou gerenciador de pacotes. Não execute comandos destrutivos nem processos destacados. Revise os logs antes de compartilhar; podem conter informações privadas.
+
+Build: Gradle 8.9, Java 17, Android SDK 35, `gradle :app:assembleDebug`. Workflow independente publica apenas a release nexus-log-terminal-v1, sem alterar os manifests de atualização existentes. A primeira APK usa assinatura debug do runner; futuras versões devem usar a mesma chave ou exigirão desinstalação.
