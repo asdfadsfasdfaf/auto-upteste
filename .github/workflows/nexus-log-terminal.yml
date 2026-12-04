@@ -1,0 +1,54 @@
+name: Nexus Log Terminal APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'LogTerminal/**'
+      - '.github/workflows/nexus-log-terminal.yml'
+permissions:
+  contents: write
+concurrency:
+  group: nexus-log-terminal
+  cancel-in-progress: true
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: LogTerminal
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Build and validate APK
+        working-directory: LogTerminal
+        run: |
+          gradle :app:assembleDebug --no-daemon --stacktrace
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          "${ANDROID_HOME}/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          cp "$APK" NexusLogTerminal-v1.apk
+          sha256sum NexusLogTerminal-v1.apk > NexusLogTerminal-v1.apk.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NexusLogTerminal-v1
+          path: |
+            LogTerminal/NexusLogTerminal-v1.apk
+            LogTerminal/NexusLogTerminal-v1.apk.sha256
+      - name: Publish independent APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=nexus-log-terminal-v1
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" LogTerminal/NexusLogTerminal-v1.apk LogTerminal/NexusLogTerminal-v1.apk.sha256 --clobber
+          else
+            gh release create "$TAG" LogTerminal/NexusLogTerminal-v1.apk LogTerminal/NexusLogTerminal-v1.apk.sha256 --target "$GITHUB_SHA" --title "Nexus Log Terminal v1.0" --notes "Terminal independente para logs do Old Guys e Builder. Shizuku ou shell local; exportação TXT." --latest=false
+          fi
