@@ -139,7 +139,7 @@ public final class MainActivity extends Activity {
             cb.setPrimaryClip(ClipData.newPlainText("Nexus terminal",output.getText().toString()));
             Toast.makeText(this,"Trecho visível copiado",Toast.LENGTH_SHORT).show();
         });
-        shareButton=button(controls,"TXT",v->share());
+        shareButton=button(controls,"TXT",v->exportOptions());
         console=new ScrollView(this);
         console.setFillViewport(true);
         console.setBackgroundColor(0xff090e14);
@@ -149,7 +149,7 @@ public final class MainActivity extends Activity {
         output.setPadding(dp(9),dp(8),dp(9),dp(8));
         console.addView(output,new ScrollView.LayoutParams(-1,-2));
         root.addView(console,new LinearLayout.LayoutParams(-1,0,1));
-        TextView hint=text("TXT compartilha o arquivo completo após Parar. Logs podem conter dados privados.",11,0xff9caabd);
+        TextView hint=text("TXT salva ou compartilha o arquivo completo após Parar. Logs podem conter dados privados.",11,0xff9caabd);
         root.addView(hint);
         refreshButtons();
         Shizuku.addBinderReceivedListenerSticky(received);
@@ -319,6 +319,32 @@ public final class MainActivity extends Activity {
             ui.postDelayed(this,350);
         }
     };
+    private File pendingExport;
+    private void exportOptions(){
+        Session s=current;if(s==null||s.running||!s.file.isFile())return;
+        new AlertDialog.Builder(this).setTitle("Exportar log completo")
+            .setItems(new String[]{"Compartilhar TXT","Salvar TXT no dispositivo"},(d,which)->{
+                if(which==0){share();return;}
+                pendingExport=s.file;
+                Intent save=new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("text/plain")
+                    .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,s.file.getName());
+                startActivityForResult(save,41);
+            }).show();
+    }
+    @Override protected void onActivityResult(int request,int result,Intent data){
+        super.onActivityResult(request,result,data);
+        if(request!=41)return;
+        File file=pendingExport;pendingExport=null;
+        if(result!=RESULT_OK||data==null||data.getData()==null||file==null)return;
+        android.net.Uri dest=data.getData();
+        new Thread(()->{
+            try(InputStream in=new FileInputStream(file);OutputStream out=getContentResolver().openOutputStream(dest,"w")){
+                if(out==null)throw new IOException("Destino não disponível");
+                byte[] buf=new byte[8192];int n;while((n=in.read(buf))!=-1)out.write(buf,0,n);
+                ui.post(()->Toast.makeText(this,"TXT salvo",Toast.LENGTH_SHORT).show());
+            }catch(Exception e){ui.post(()->Toast.makeText(this,"Falha ao salvar: "+e.getMessage(),Toast.LENGTH_LONG).show());}
+        },"export-txt").start();
+    }
     private void share(){
         Session s=current;if(s==null||s.running||!s.file.isFile())return;
         android.net.Uri uri=FileProvider.getUriForFile(this,getPackageName()+".files",s.file);
@@ -343,6 +369,7 @@ public final class MainActivity extends Activity {
     /** A user-authorized Shizuku user service. No exported Android component. */
     public static final class ShellService extends Binder {
         private Process active;
+        private ParcelFileDescriptor activeWriter;
         private int activeId;
         public ShellService(){}
         @Override protected boolean onTransact(int code,Parcel data,Parcel reply,int flags)throws RemoteException{
@@ -367,6 +394,8 @@ public final class MainActivity extends Activity {
         }
         private synchronized void cancel(){
             Process p=active;active=null;
+            ParcelFileDescriptor fd=activeWriter;activeWriter=null;
+            if(fd!=null){try{fd.close();}catch(IOException ignored){}}
             if(p!=null){try{p.destroyForcibly();}catch(Exception ignored){}}
         }
         private synchronized ParcelFileDescriptor open(int id,String cmd)throws IOException{
@@ -380,7 +409,7 @@ public final class MainActivity extends Activity {
                 if(p!=null)p.destroyForcibly();
                 pipe[0].close();pipe[1].close();throw e;
             }
-            active=p;activeId=id;
+            active=p;activeId=id;activeWriter=pipe[1];
             final Process process=p;
             new Thread(()->{
                 try(InputStream in=process.getInputStream();OutputStream out=new ParcelFileDescriptor.AutoCloseOutputStream(pipe[1])){
@@ -389,7 +418,7 @@ public final class MainActivity extends Activity {
                     out.write(("\n[exit "+process.waitFor()+"]\n").getBytes(StandardCharsets.UTF_8));out.flush();
                 }catch(Exception ignored){}finally{
                     try{process.destroyForcibly();}catch(Exception ignored){}
-                    synchronized(ShellService.this){if(active==process)active=null;}
+                    synchronized(ShellService.this){if(active==process){active=null;activeWriter=null;}}
                 }
             },"shell-pipe").start();
             return pipe[0];
