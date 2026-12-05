@@ -53,7 +53,7 @@ jobs:
           test "$ASSET" = "OldGuys-056-$CHANNEL-$VERSION_CODE.apk"
           tools="$ANDROID_HOME/build-tools/35.0.0"
           apk="work/$ASSET"
-          "$tools/apksigner" verify --verbose --print-certs "$apk" > work/signature.txt
+          "$tools/apksigner" verify --min-sdk-version 22 --verbose --print-certs "$apk" > work/signature.txt
           for scheme in v1 v2 v3; do grep -Eq "^Verified using $scheme scheme .*: true$" work/signature.txt; done
           "$tools/aapt2" dump badging "$apk" > work/badging.txt
           grep -F "package: name='com.oldguys.mobile056' versionCode='$VERSION_CODE'" work/badging.txt
