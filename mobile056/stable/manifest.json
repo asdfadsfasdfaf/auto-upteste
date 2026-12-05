@@ -2,10 +2,10 @@
   "schema": 1,
   "package": "com.oldguys.mobile056",
   "channel": "stable",
-  "versionCode": 1796438653,
+  "versionCode": 1796496178,
   "versionName": "0.56",
-  "sha256": "37d7dfbb8059690e99db844a3a3690912717ef77614a9dfe82c2ea779e9779fe",
-  "url": "https://github.com/asdfadsfasdfaf/auto-upteste/releases/download/mobile056-stable-1796438653/game-updater-patched.apk",
-  "signature": "MIGIAkIAozvfebeTTdN+OTYPObrFeX+B5lGPXoFadIk5JupErD7cf0o80Y2UvOrQqymw3vXtie0BbIdck7q7JjGIMsvTV8YCQgG92Ozitb+PwhJRw4bnwc8qxdrdaxMmZT+Ga7fg/Zw+DAIwEmdonPlLqlSw2p/gU9gqX8IHUTo147mQrNd3NZmMhQ==",
-  "createdAtUtc": "2026-12-05T03:14:26Z"
+  "sha256": "36e10cb7e946d68872fae9162d226ae4f3c24942bb7e47692ec733f6a42eb3a3",
+  "url": "https://github.com/asdfadsfasdfaf/auto-upteste/releases/download/mobile056-stable-1796496178/OldGuys-056-stable-1796496178.apk",
+  "signature": "MIGIAkIArKORj/1D4GDm/kQX/yzqsp7uF8+pALBt3en9Qy4RS1MzVkFfEWSiXUqW5cAw2xdV6cs4qLHSwWKuiF/ufv6C7kICQgFmlGflfn2VHAFsWvCkbdKS5PkWRjPVr8qu3WsaXmZXmpE+wCG3KEtITzZ9B+sB2Rex0NJX0+YEkU8wsLQiX79b2A==",
+  "createdAtUtc": "2026-12-05T18:44:08Z"
 }
