@@ -23,14 +23,54 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: android-actions/setup-android@v3
+      - name: Preparar verificador Android
+        run: sdkmanager "build-tools;35.0.0"
       - name: Baixar APK enviado pelo Builder
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
           ASSET: ${{ inputs.asset_name }}
         run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^mobile056-(stable|test)-[0-9]+$ ]]
+          [[ "$ASSET" =~ ^OldGuys-056-(stable|test)-[0-9]+\.apk$ ]]
           mkdir -p work
           gh release download "$TAG" --pattern "$ASSET" --dir work
+      - name: Auditar APK e preservar identidade de assinatura
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          ASSET: ${{ inputs.asset_name }}
+          VERSION_CODE: ${{ inputs.version_code }}
+          CHANNEL: ${{ inputs.channel }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = main
+          [[ "$VERSION_CODE" =~ ^[1-9][0-9]{0,9}$ ]]
+          test "$TAG" = "mobile056-$CHANNEL-$VERSION_CODE"
+          test "$ASSET" = "OldGuys-056-$CHANNEL-$VERSION_CODE.apk"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          apk="work/$ASSET"
+          "$tools/apksigner" verify --verbose --print-certs "$apk" > work/signature.txt
+          for scheme in v1 v2 v3; do grep -Eq "^Verified using $scheme scheme .*: true$" work/signature.txt; done
+          "$tools/aapt2" dump badging "$apk" > work/badging.txt
+          grep -F "package: name='com.oldguys.mobile056' versionCode='$VERSION_CODE'" work/badging.txt
+          if grep -q '^application-debuggable' work/badging.txt; then exit 1; fi
+          python3 tools/audit-public-apk.py "$apk"
+          # Existing stable release is the trust anchor for Android update compatibility.
+          previous=$(jq -er '.url' mobile056/stable/manifest.json)
+          previous_sha=$(jq -er '.sha256' mobile056/stable/manifest.json)
+          [[ "$previous" == "https://github.com/$GITHUB_REPOSITORY/releases/download/"* ]]
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' "$previous" -o work/previous.apk
+          printf '%s  %s\n' "$previous_sha" work/previous.apk | sha256sum --check
+          "$tools/apksigner" verify --print-certs work/previous.apk > work/previous-signature.txt
+          grep -E '^Signer #[0-9]+ certificate SHA-256 digest:' work/signature.txt | sort > work/new-certs.txt
+          grep -E '^Signer #[0-9]+ certificate SHA-256 digest:' work/previous-signature.txt | sort > work/old-certs.txt
+          test -s work/old-certs.txt
+          cmp work/old-certs.txt work/new-certs.txt
+          rm -f work/previous.apk
       - name: Assinar manifesto e atualizar canal
         env:
           PRIVATE_PEM: ${{ secrets.MOBILE_UPDATE_PRIVATE_PEM }}

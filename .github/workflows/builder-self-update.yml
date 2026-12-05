@@ -32,6 +32,7 @@ jobs:
       - name: Preparar assinatura protegida
         shell: bash
         run: |
+          test -n '${{ secrets.NEXUS_BUILDER_KEYSTORE_BASE64 }}'
           printf '%s' '${{ secrets.NEXUS_BUILDER_KEYSTORE_BASE64 }}' | base64 --decode > "$NEXUS_BUILDER_KEYSTORE"
           chmod 600 "$NEXUS_BUILDER_KEYSTORE"
       - name: Compilar e publicar
@@ -39,9 +40,9 @@ jobs:
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
           cd BuilderAndroid
-          bash gradlew :app:assembleDebug --no-daemon --build-cache
+          bash gradlew :app:assembleRelease --no-daemon --build-cache
           cd ..
-          APK='BuilderAndroid/app/build/outputs/apk/debug/app-debug.apk'
+          APK='BuilderAndroid/app/build/outputs/apk/release/app-release.apk'
           VERSION_CODE=$(sed -nE 's/^\s*versionCode\s+([0-9]+).*$/\1/p' BuilderAndroid/app/build.gradle | head -1)
           VERSION_NAME=$(sed -nE "s/^\s*versionName\s+'([^']+)'.*$/\1/p" BuilderAndroid/app/build.gradle | head -1)
           TAG="builder-v$VERSION_CODE"
@@ -49,7 +50,7 @@ jobs:
           gh release create "$TAG" "$APK" --repo asdfadsfasdfaf/builder-mobile --title "Builder Mobile v$VERSION_CODE" --notes "Atualização automática assinada do Builder Mobile."
           SHA=$(sha256sum "$APK" | awk '{print $1}')
           SIZE=$(stat -c%s "$APK")
-          ASSET_API=$(gh api "repos/asdfadsfasdfaf/builder-mobile/releases/tags/$TAG" --jq '.assets[] | select(.name=="app-debug.apk") | .url')
+          ASSET_API=$(gh api "repos/asdfadsfasdfaf/builder-mobile/releases/tags/$TAG" --jq '.assets[] | select(.name=="app-release.apk") | .url')
           python3 - "$VERSION_CODE" "$VERSION_NAME" "$ASSET_API" "$SHA" "$SIZE" <<'PY'
           import json, sys
           path='BuilderAndroid/builder-update.json'
