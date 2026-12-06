@@ -38,7 +38,7 @@ jobs:
       - name: Compilar e publicar
         shell: bash
         run: |
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "ndk;27.0.12077973"
           cd BuilderAndroid
           bash gradlew :app:assembleRelease --no-daemon --build-cache
           cd ..
