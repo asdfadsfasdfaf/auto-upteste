@@ -24,11 +24,17 @@ jobs:
         with:
           repository: asdfadsfasdfaf/builder-mobile
           token: ${{ secrets.BUILDER_REPO_TOKEN }}
-          fetch-depth: 0
+          fetch-depth: 1
+          sparse-checkout: BuilderAndroid
+          sparse-checkout-cone-mode: true
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
       - name: Preparar assinatura protegida
         shell: bash
         run: |
@@ -38,9 +44,12 @@ jobs:
       - name: Compilar e publicar
         shell: bash
         run: |
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "ndk;27.0.12077973"
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          test -d "$SDK/platforms/android-35" || sdkmanager "platforms;android-35"
+          test -x "$SDK/build-tools/35.0.0/aapt2" || sdkmanager "build-tools;35.0.0"
+          test -x "$SDK/ndk/27.0.12077973/ndk-build" || sdkmanager "ndk;27.0.12077973"
           cd BuilderAndroid
-          bash gradlew :app:assembleRelease --no-daemon --build-cache
+          bash gradlew :app:assembleRelease --build-cache --max-workers=4
           cd ..
           APK='BuilderAndroid/app/build/outputs/apk/release/app-release.apk'
           VERSION_CODE=$(sed -nE 's/^\s*versionCode\s+([0-9]+).*$/\1/p' BuilderAndroid/app/build.gradle | head -1)
