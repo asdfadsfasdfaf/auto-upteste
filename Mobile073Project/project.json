@@ -1,0 +1,33 @@
+{
+  "schema": "restumbled.mobile.project.v2",
+  "gameVersion": "0.73",
+  "revision": "R073-001",
+  "unityVersion": "2021.3.37f1",
+  "metadataVersion": 29,
+  "sourcePackage": "com.kitkagames.fallbuddies",
+  "packageName": "com.oldguys.mobile073",
+  "activityName": "com.scopely.unity.ScopelyUnityActivity",
+  "originalApplication": "com.scopely.unity.ScopelyUnityApplication",
+  "nativeLibrary": "libsgdashmobile.so",
+  "abi": [
+    "arm64-v8a"
+  ],
+  "entryPoint": "native/jni/Main.cpp",
+  "buildMode": "full-apk",
+  "base": {
+    "file": "stumble-guys-0-73.apk.zip",
+    "sha256": "df29a40025c0112acff3a05d422591c0d9de7ccbf4c5340bf8f4fb04a6d0ef2d",
+    "versionCode": 24527,
+    "minSdk": 22,
+    "targetSdk": 33,
+    "existingDexCount": 7,
+    "metadataSha256": "c405d8eb44412fd9ebd7583ce068c556b3abeecef38b22478d1c78a2f5fcf715",
+    "il2cppArm64Sha256": "72885bb6cbf3cff2e0f6f7ed65b0e3600e570da76d7dce8732714c69fcae9953",
+    "unityArm64Sha256": "c86a15f75f2891df5bce62328ed88d3f37efffc5d2f0df2b1e49f62c57bfd909"
+  },
+  "services": {
+    "source": "private builder configuration / owner-controlled services",
+    "status": "native field adapters implemented; lifecycle binding and authenticated protocol validation pending"
+  },
+  "status": "source-only; no Android build or device validation"
+}

@@ -1,0 +1,12 @@
+*.apk
+*.apk.zip
+*.keystore
+*.jks
+local/
+dist/
+obj/
+libs/
+apktool-base/
+analysis/generated/
+native/jni/Config/PrivateConfig.h
+__pycache__/

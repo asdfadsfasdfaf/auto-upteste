@@ -1,0 +1,92 @@
+{
+  "metadataVersion": 29,
+  "sourceMetadataSha256": "c405d8eb44412fd9ebd7583ce068c556b3abeecef38b22478d1c78a2f5fcf715",
+  "qualification": "Names and membership from actual v29 type/field/method tables. Not native addresses or verified signatures.",
+  "types": [
+    {
+      "namespace": "Stumble.RuntimeConfigurations.Environment",
+      "name": "EnvironmentRuntimeConfiguration",
+      "fields": [
+        "_backendHost",
+        "_backboneClientSetting"
+      ],
+      "methods": [
+        "get_BackendHost",
+        "get_BackboneClientSetting"
+      ]
+    },
+    {
+      "namespace": "",
+      "name": "Backend",
+      "fields": [
+        "_environmentRuntimeConfiguration"
+      ],
+      "methods": [
+        "OnAwake",
+        "Request",
+        "Login"
+      ]
+    },
+    {
+      "namespace": "Gimmebreak.Backbone.Core",
+      "name": "BackboneClientSetting",
+      "fields": [
+        "serverUri",
+        "gameId"
+      ],
+      "methods": [
+        ".ctor"
+      ]
+    },
+    {
+      "namespace": "Gimmebreak.Backbone.Core",
+      "name": "BackboneHttpClient",
+      "fields": [
+        "baseUri",
+        "applicationId"
+      ],
+      "methods": [
+        "Initialize",
+        "Login",
+        "TournamentGetList",
+        "TournamentGetMatches",
+        "GameSessionSetResult"
+      ]
+    },
+    {
+      "namespace": "",
+      "name": "PhotonServerSettings",
+      "fields": [
+        "AppSettings"
+      ],
+      "methods": [
+        "get_Instance",
+        "CloneAppSettings"
+      ]
+    },
+    {
+      "namespace": "Photon.Realtime",
+      "name": "AppSettings",
+      "fields": [
+        "AppIdRealtime",
+        "AppVersion",
+        "FixedRegion",
+        "AppIdChat",
+        "AppIdVoice",
+        "AppIdFusion"
+      ],
+      "methods": [
+        "CopyTo"
+      ]
+    },
+    {
+      "namespace": "Photon.Realtime",
+      "name": "LoadBalancingPeer",
+      "fields": [],
+      "methods": [
+        "OpAuthenticate",
+        "OpAuthenticateOnce"
+      ]
+    }
+  ]
+}
