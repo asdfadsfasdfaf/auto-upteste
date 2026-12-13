@@ -34,7 +34,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$TAG" =~ ^mobile056-(stable|test)-[0-9]+$ ]]
-          [[ "$ASSET" =~ ^OldGuys-056-(stable|test)-[0-9]+\.apk$ ]]
+          [[ "$ASSET" =~ ^(ReStumbled|OldGuys-056)-(stable|test)-[0-9]+\.apk$ ]]
           mkdir -p work
           gh release download "$TAG" --pattern "$ASSET" --dir work
       - name: Auditar APK e preservar identidade de assinatura
@@ -50,7 +50,7 @@ jobs:
           test "$GITHUB_REF_NAME" = main
           [[ "$VERSION_CODE" =~ ^[1-9][0-9]{0,9}$ ]]
           test "$TAG" = "mobile056-$CHANNEL-$VERSION_CODE"
-          test "$ASSET" = "OldGuys-056-$CHANNEL-$VERSION_CODE.apk"
+          [[ "$ASSET" == "ReStumbled-$CHANNEL-$VERSION_CODE.apk" || "$ASSET" == "OldGuys-056-$CHANNEL-$VERSION_CODE.apk" ]]
           tools="$ANDROID_HOME/build-tools/35.0.0"
           apk="work/$ASSET"
           "$tools/apksigner" verify --min-sdk-version 22 --verbose --print-certs "$apk" > work/signature.txt

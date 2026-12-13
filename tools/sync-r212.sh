@@ -51,7 +51,7 @@ if git diff --cached --quiet; then
   echo "Codigo R212 ja sincronizado."
   exit 0
 fi
-git -c user.name="Old Guys Mobile" -c user.email="mobile-sync@users.noreply.github.com" commit -m "mobile056: synchronize verified R212 native source"
+git -c user.name="ReStumbled Mobile" -c user.email="mobile-sync@users.noreply.github.com" commit -m "mobile056: synchronize verified R212 native source"
 git push origin HEAD:main
 head=$(git rev-parse HEAD)
 remote=$(git ls-remote origin refs/heads/main | cut -f1)

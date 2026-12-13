@@ -115,7 +115,7 @@ public final class MainActivity extends Activity {
         LinearLayout presets = new LinearLayout(this);
         chips.addView(presets);
         root.addView(chips);
-        button(presets,"OLD GUYS",v->preset(gameSnapshot()));
+        button(presets,"ReStumbled",v->preset(gameSnapshot()));
         button(presets,"BUILDER",v->preset(builderSnapshot()));
         button(presets,"CRASH",v->preset("logcat -d -b crash -v threadtime -t 6000; dumpsys activity exit-info "+GAME));
         button(presets,"AO VIVO",v->preset("exec logcat -v threadtime -b main -b system -b crash ReStumbled:V Unity:V AndroidRuntime:V libc:F DEBUG:V '*:S'"));
@@ -168,7 +168,7 @@ public final class MainActivity extends Activity {
     }
     private void preset(String s){command.setText(s);command.setSelection(0);}
     private String gameSnapshot(){
-        return "echo ==== OLD GUYS 0.56 ====; date; id; echo ==== PIDs ====; pidof "+GAME+
+        return "echo ==== ReStumbled ====; date; id; echo ==== PIDs ====; pidof "+GAME+
             "; echo ==== CRASH ====; logcat -d -b crash -v threadtime -t 6000"+
             "; echo ==== ENCERRAMENTOS ====; dumpsys activity exit-info "+GAME+
             "; echo ==== TAGS DO JOGO ====; logcat -d -b main -b system -v threadtime -t 16000 ReStumbled:V Unity:V AndroidRuntime:V libc:F DEBUG:V '*:S'"+
