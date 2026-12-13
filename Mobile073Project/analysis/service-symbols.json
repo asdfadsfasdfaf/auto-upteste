@@ -88,5 +88,27 @@
         "OpAuthenticateOnce"
       ]
     }
-  ]
+  ],
+  "fieldTypeIndices": {
+    "Backend": {
+      "_environmentRuntimeConfiguration": 27677
+    },
+    "EnvironmentRuntimeConfiguration": {
+      "_backendHost": 41081,
+      "_backboneClientSetting": 22610
+    },
+    "BackboneClientSetting": {
+      "serverUri": 43752,
+      "gameId": 41085
+    },
+    "BackboneHttpClient": {
+      "baseUri": 43750,
+      "applicationId": 41089
+    },
+    "AppSettings": {
+      "AppIdRealtime": 41085,
+      "AppVersion": 41085,
+      "FixedRegion": 41085
+    }
+  }
 }
