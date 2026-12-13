@@ -110,5 +110,69 @@
       "AppVersion": 41085,
       "FixedRegion": 41085
     }
-  }
+  },
+  "fieldTypes": {
+    "Backend": {
+      "_environmentRuntimeConfiguration": "Stumble.RuntimeConfigurations.Environment.EnvironmentRuntimeConfiguration"
+    },
+    "EnvironmentRuntimeConfiguration": {
+      "_backendHost": "System.String",
+      "_backboneClientSetting": "Gimmebreak.Backbone.Core.BackboneClientSetting"
+    },
+    "BackboneClientSetting": {
+      "serverUri": "static readonly System.Uri",
+      "gameId": "System.String"
+    },
+    "BackboneHttpClient": {
+      "baseUri": "readonly System.Uri",
+      "applicationId": "readonly System.String"
+    },
+    "AppSettings": {
+      "AppIdRealtime": "System.String",
+      "AppVersion": "System.String",
+      "FixedRegion": "System.String"
+    }
+  },
+  "lifecycleBindings": [
+    {
+      "key": "backendAwake",
+      "assembly": "Stumble.Runtime.dll",
+      "type": "Backend",
+      "method": "OnAwake",
+      "token": "0x060008CE",
+      "rva": "0x0379DC20",
+      "prologue": "f40f1ef8f37b01a9545b01f088ca4c39f30300aa",
+      "signature": "instance void()"
+    },
+    {
+      "key": "backendRequest",
+      "assembly": "Stumble.Runtime.dll",
+      "type": "Backend",
+      "method": "Request",
+      "token": "0x060008D4",
+      "rva": "0x0379E5F8",
+      "prologue": "ff8301d1fa0b00f9f96302a9f75b03a9f55304a9",
+      "signature": "instance void(BackendRequest)"
+    },
+    {
+      "key": "photonClone",
+      "assembly": "Stumble.Runtime.dll",
+      "type": "PhotonServerSettings",
+      "method": "CloneAppSettings",
+      "token": "0x0600055A",
+      "rva": "0x03674E6C",
+      "prologue": "f553bea9f37b01a9946401f0754501b088266139",
+      "signature": "static Photon.Realtime.AppSettings(Photon.Realtime.AppSettings)"
+    },
+    {
+      "key": "backboneInitialize",
+      "assembly": "BackboneUnity.dll",
+      "type": "Gimmebreak.Backbone.Core.BackboneHttpClient",
+      "method": "Initialize",
+      "token": "0x060005EA",
+      "rva": "0x013EDBC4",
+      "prologue": "f60f1df8f55301a9f37b02a996780290955802b0",
+      "signature": "static generic reference return(System.Uri,System.String)"
+    }
+  ]
 }

@@ -1,7 +1,7 @@
 {
   "schema": "restumbled.mobile.project.v2",
   "gameVersion": "0.73",
-  "revision": "R073-001",
+  "revision": "R073-002",
   "unityVersion": "2021.3.37f1",
   "metadataVersion": 29,
   "sourcePackage": "com.kitkagames.fallbuddies",
@@ -23,11 +23,18 @@
     "existingDexCount": 7,
     "metadataSha256": "c405d8eb44412fd9ebd7583ce068c556b3abeecef38b22478d1c78a2f5fcf715",
     "il2cppArm64Sha256": "72885bb6cbf3cff2e0f6f7ed65b0e3600e570da76d7dce8732714c69fcae9953",
-    "unityArm64Sha256": "c86a15f75f2891df5bce62328ed88d3f37efffc5d2f0df2b1e49f62c57bfd909"
+    "unityArm64Sha256": "c86a15f75f2891df5bce62328ed88d3f37efffc5d2f0df2b1e49f62c57bfd909",
+    "il2cppBuildId": "3e570b2799a9c73277c27238d89b195f8ede7856"
   },
   "services": {
     "source": "private builder configuration / owner-controlled services",
-    "status": "native field adapters implemented; lifecycle binding and authenticated protocol validation pending"
+    "status": "verified version-specific bindings implemented; private config, Android build and live protocol validation pending"
   },
-  "status": "source-only; no Android build or device validation"
+  "status": "source-only; Android/device validation pending",
+  "bootstrap": {
+    "dex": "classes6.dex",
+    "method": "com.unity3d.player.UnityPlayer.loadNative",
+    "stage": "successful NativeLoader.load, before Unity managed startup",
+    "patch": "tools/prepare_overlay.py"
+  }
 }

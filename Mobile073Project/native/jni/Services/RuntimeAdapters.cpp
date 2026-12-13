@@ -17,7 +17,6 @@ struct Api {
     unsigned (*fieldFlags)(void*)=nullptr;
     void (*fieldGet)(void*,void*,void*)=nullptr;
     void (*fieldSet)(void*,void*,void*)=nullptr;
-    void* (*classFromType)(const void*)=nullptr;
     void* (*objectNew)(void*)=nullptr;
     const void* (*classMethods)(void*,void**)=nullptr;
     const char* (*methodName)(const void*)=nullptr;
@@ -43,7 +42,7 @@ bool resolve() {
       symbol(api.classField,"il2cpp_class_get_field_from_name")&&symbol(api.fieldType,"il2cpp_field_get_type")&&
       symbol(api.typeKind,"il2cpp_type_get_type")&&symbol(api.fieldFlags,"il2cpp_field_get_flags")&&
       symbol(api.fieldGet,"il2cpp_field_get_value")&&symbol(api.fieldSet,"il2cpp_field_set_value_object")&&
-      symbol(api.classFromType,"il2cpp_class_from_type")&&symbol(api.objectNew,"il2cpp_object_new")&&
+      symbol(api.objectNew,"il2cpp_object_new")&&
       symbol(api.classMethods,"il2cpp_class_get_methods")&&symbol(api.methodName,"il2cpp_method_get_name")&&
       symbol(api.paramCount,"il2cpp_method_get_param_count")&&symbol(api.param,"il2cpp_method_get_param")&&
       symbol(api.invoke,"il2cpp_runtime_invoke")&&
@@ -68,48 +67,28 @@ Result writeString(void* obj,const char* name,const std::string& val) {
     auto* str=api.stringNew(val.c_str());if(!str)return Result::InvalidManagedValue;
     api.fieldSet(obj,f,str);return Result::Applied;
 }
-// serverUri is not assumed to be a string: use the runtime field type.
-struct Prepared {void* field=nullptr;void* value=nullptr;};
-Prepared prepareUri(void* obj,const char* name,const std::string& value) {
-    auto* f=api.classField(api.objectClass(obj),name);
-    if(!f||(api.fieldFlags(f)&0x10u))return {};
-    const auto* t=api.fieldType(f);if(!t)return {};
-    if(api.typeKind(t)==String)return {f,api.stringNew(value.c_str())};
-    if(api.typeKind(t)!=Class)return {};
-    auto* k=api.classFromType(t);if(!k)return {};
+// BackboneClientSetting.serverUri is static readonly in this exact build.
+// Do not mutate it: substitute the URI at the owner's client initialization.
+void* uriValue(void* k,const std::string& value) {
+    if(!k)return nullptr;
     const char* n=api.className(k);const char* ns=api.classNamespace(k);
-    if(!n||!ns||std::strcmp(n,"Uri")||std::strcmp(ns,"System"))return {};
+    if(!n||!ns||std::strcmp(n,"Uri")||std::strcmp(ns,"System"))return nullptr;
     const void* ctor=nullptr;void* iter=nullptr;
     while(const auto* m=api.classMethods(k,&iter)) {
         const char* mn=api.methodName(m);
         if(!mn||std::strcmp(mn,".ctor")||api.paramCount(m)!=1)continue;
-        auto* p=api.param(m,0);if(p&&api.typeKind(p)==String){ctor=m;break;}
+        auto* t=api.param(m,0);if(t&&api.typeKind(t)==String){ctor=m;break;}
     }
-    if(!ctor)return {};
+    if(!ctor)return nullptr;
     auto* instance=api.objectNew(k);auto* str=api.stringNew(value.c_str());
-    if(!instance||!str)return {};
+    if(!instance||!str)return nullptr;
     void* args[]={str};void* exception=nullptr;
     api.invoke(ctor,instance,args,&exception);
-    return exception?Prepared{}:Prepared{f,instance};
-}
-Result backbone(void* obj,const Config& c) {
-    if(!isType(obj,"Gimmebreak.Backbone.Core","BackboneClientSetting"))return Result::WrongType;
-    auto uri=prepareUri(obj,"serverUri",c.backbone);
-    if(!uri.field||!uri.value)return Result::InvalidManagedValue;
-    api.fieldSet(obj,uri.field,uri.value);return Result::Applied;
+    return exception?nullptr:instance;
 }
 Result environment(void* obj,const Config& c) {
     if(!isType(obj,"Stumble.RuntimeConfigurations.Environment","EnvironmentRuntimeConfiguration"))return Result::WrongType;
-    auto* host=field(obj,"_backendHost",String);
-    auto* setting=field(obj,"_backboneClientSetting",Class);
-    if(!host||!setting)return Result::MissingField;
-    void* b=nullptr;api.fieldGet(obj,setting,&b);
-    if(!isType(b,"Gimmebreak.Backbone.Core","BackboneClientSetting"))return Result::WrongType;
-    auto uri=prepareUri(b,"serverUri",c.backbone);
-    auto* h=api.stringNew(c.backend.c_str());
-    if(!h||!uri.field||!uri.value)return Result::InvalidManagedValue;
-    api.fieldSet(b,uri.field,uri.value);api.fieldSet(obj,host,h);
-    return Result::Applied;
+    return writeString(obj,"_backendHost",c.backend);
 }
 }
 Result applyEnvironment(void* obj) {
@@ -124,10 +103,9 @@ Result applyBackend(void* obj) {
     auto* f=field(obj,"_environmentRuntimeConfiguration",Class);if(!f)return Result::MissingField;
     void* env=nullptr;api.fieldGet(obj,f,&env);return environment(env,*c);
 }
-Result applyBackbone(void* obj) {
-    auto c=snapshot();if(!c)return Result::MissingConfig;
-    if(!start())return Result::RuntimeUnavailable;
-    return backbone(obj,*c);
+void* backboneUri(void* original) {
+    auto c=snapshot();if(!c||!start()||!isType(original,"System","Uri"))return nullptr;
+    return uriValue(api.objectClass(original),c->backbone);
 }
 Result applyPhoton(void* obj) {
     auto c=snapshot();if(!c)return Result::MissingConfig;

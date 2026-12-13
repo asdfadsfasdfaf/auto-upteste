@@ -5,6 +5,7 @@ namespace rs073 {
 enum class Result { Applied, MissingConfig, RuntimeUnavailable, WrongType, MissingField, InvalidManagedValue };
 Result applyEnvironment(void* environment);
 Result applyBackend(void* backend);
-Result applyBackbone(void* setting);
+// Returns a managed System.Uri for the configured owner service, or null on failure.
+void* backboneUri(void* original);
 Result applyPhoton(void* settings);
 }
