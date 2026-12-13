@@ -31,7 +31,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
       - uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: false
@@ -45,6 +44,8 @@ jobs:
         shell: bash
         run: |
           SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          test -x "$SDK/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
           test -d "$SDK/platforms/android-35" || sdkmanager "platforms;android-35"
           test -x "$SDK/build-tools/35.0.0/aapt2" || sdkmanager "build-tools;35.0.0"
           test -x "$SDK/ndk/27.0.12077973/ndk-build" || sdkmanager "ndk;27.0.12077973"
