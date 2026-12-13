@@ -12,10 +12,10 @@ on:
 permissions:
   contents: write
 
-# Publicações do mesmo canal precisam terminar na ordem. Sem isto, uma
-# execução antiga pode acabar depois e rebaixar o manifesto dos jogadores.
+# Os dois canais escrevem na mesma branch. Serializar ambos evita disputa
+# de git push; a verificação de versionCode continua impedindo downgrade.
 concurrency:
-  group: mobile056-${{ inputs.channel }}
+  group: mobile056-manifest-publication
   cancel-in-progress: false
 
 jobs:
@@ -95,9 +95,13 @@ jobs:
           apk="work/$ASSET"
           sha="$(sha256sum "$apk" | cut -d' ' -f1)"
           url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${ASSET}"
-          printf '%s' "$PRIVATE_PEM" > work/update-private.pem
+          umask 077
+          key_file="$(mktemp)"
+          trap 'rm -f -- "$key_file" work/canonical.txt work/signature.der' EXIT
+          printf '%s' "$PRIVATE_PEM" > "$key_file"
+          unset PRIVATE_PEM
           printf '%s\n%s\n%s\n%s' "$CHANNEL" "$VERSION_CODE" "$sha" "$url" > work/canonical.txt
-          openssl dgst -sha256 -sign work/update-private.pem -out work/signature.der work/canonical.txt
+          openssl dgst -sha256 -sign "$key_file" -out work/signature.der work/canonical.txt
           signature="$(base64 -w0 work/signature.der)"
           mkdir -p "mobile056/$CHANNEL"
           jq -n --arg channel "$CHANNEL" --argjson versionCode "$VERSION_CODE" \
@@ -105,7 +109,8 @@ jobs:
             --arg signature "$signature" --arg createdAtUtc "$(date -u +%FT%TZ)" \
             '{schema:1,package:"com.oldguys.mobile056",channel:$channel,versionCode:$versionCode,versionName:$versionName,sha256:$sha256,url:$url,signature:$signature,createdAtUtc:$createdAtUtc}' \
             > "mobile056/$CHANNEL/manifest.json"
-          rm -f work/update-private.pem work/canonical.txt work/signature.der
+          rm -f -- "$key_file" work/canonical.txt work/signature.der
+          trap - EXIT
           git config user.name github-actions
           git config user.email github-actions@github.com
           git add "mobile056/$CHANNEL/manifest.json"
