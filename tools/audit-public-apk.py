@@ -71,27 +71,51 @@ def audit_elf(data):
                 has_jni |= symbol == b"JNI_OnLoad"
     require(bind_now and has_jni, "BIND_NOW ou JNI_OnLoad ausente")
 
+def scan_text(z, item):
+    # Stream every text entry, including large files; overlap detects
+    # credentials split across buffer boundaries without loading whole files.
+    tail = b""
+    with z.open(item) as stream:
+        while True:
+            block = stream.read(128 * 1024)
+            if not block:
+                break
+            window = tail + block
+            require(not SECRET.search(window), "Credencial ou chave privada detectada")
+            tail = window[-512:]
+
+
 def audit_entries(z, depth=0, budget=None):
     require(depth <= 3, "Profundidade ZIP excedida")
+    if budget is None:
+        budget = [0, 0, 0]
     seen = set()
     for item in z.infolist():
         name = item.filename
-        require(len(seen)<50000 and name not in seen and not name.startswith("/")
-                and "\\" not in name and ".." not in name.split("/"), "Entrada inválida/duplicada")
+        parts = name.rstrip("/").split("/")
+        budget[2] += 1
+        require(budget[2] <= 50000 and name not in seen and not name.startswith("/")
+                and "\\" not in name and ":" not in name
+                and all(p not in ("", ".", "..") for p in parts)
+                and not any(ord(c) < 32 for c in name), "Entrada inválida/duplicada")
         seen.add(name)
+        require((item.external_attr >> 16) & 0o170000 != 0o120000, "Link simbólico no pacote")
+        require(not item.flag_bits & 1, "Entrada ZIP criptografada não auditável")
         require(not FORBIDDEN.search(name) and not NAMES.search(name), "Material de desenvolvimento no APK: "+name)
         if item.is_dir():
             continue
-        if budget is not None:
-            budget[0] += item.file_size
-            require(budget[0] <= 256*1024*1024, "Limite de expansão de ZIP excedido")
+        budget[0] += item.file_size
+        require(budget[0] <= 2*1024*1024*1024, "Limite de expansão total excedido")
+        if depth:
+            budget[1] += item.file_size
+            require(budget[1] <= 256*1024*1024, "Limite de expansão de ZIP interno excedido")
         if ARCHIVE.search(name):
             require(item.file_size <= 64*1024*1024, "ZIP interno excede limite")
             with zipfile.ZipFile(io.BytesIO(z.read(item))) as nested:
-                audit_entries(nested, depth+1, budget if budget is not None else [0])
-        elif TEXT.search(name) and item.file_size <= 2*1024*1024:
-            require(not SECRET.search(z.read(item)), "Credencial ou chave privada detectada")
- 
+                audit_entries(nested, depth+1, budget)
+        elif TEXT.search(name):
+            scan_text(z, item)
+
 def audit(path):
     with zipfile.ZipFile(path) as z:
         audit_entries(z)
