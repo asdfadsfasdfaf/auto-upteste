@@ -1,7 +1,7 @@
 {
   "schema": "restumbled.mobile.project.v2",
   "gameVersion": "0.73",
-  "revision": "R073-002",
+  "revision": "R073-003",
   "unityVersion": "2021.3.37f1",
   "metadataVersion": 29,
   "sourcePackage": "com.kitkagames.fallbuddies",

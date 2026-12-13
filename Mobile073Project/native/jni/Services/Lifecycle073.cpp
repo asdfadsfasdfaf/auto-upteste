@@ -72,7 +72,10 @@ std::array<Hook,4> hooks={{
     {0x03674E6C,{0xf5,0x53,0xbe,0xa9,0xf3,0x7b,0x01,0xa9,0x94,0x64,0x01,0xf0,0x75,0x45,0x01,0xb0,0x88,0x26,0x61,0x39},reinterpret_cast<void*>(clone),&cloneOriginal},
     {0x013EDBC4,{0xf6,0x0f,0x1d,0xf8,0xf5,0x53,0x01,0xa9,0xf3,0x7b,0x02,0xa9,0x96,0x78,0x02,0x90,0x95,0x58,0x02,0xb0},reinterpret_cast<void*>(initialize),&initializeOriginal}
 }};
-struct Image {uintptr_t base=0;bool id=false;std::array<bool,4> executable{};};
+// Runtime::Init increments this counter before metadata initialization. It is
+// read-only from our code; il2cpp_domain_get is NOT a safe readiness probe.
+constexpr uintptr_t initCountRva=0x06317770;
+struct Image {uintptr_t base=0;bool id=false,initCountMapped=false;std::array<bool,4> executable{};};
 int locate(dl_phdr_info* info,size_t,void* out) {
     const char* name=info->dlpi_name;if(!name)return 0;
     const char* tail=std::strrchr(name,'/');tail=tail?tail+1:name;
@@ -80,6 +83,9 @@ int locate(dl_phdr_info* info,size_t,void* out) {
     auto& image=*static_cast<Image*>(out);image.base=info->dlpi_addr;
     for(unsigned i=0;i<info->dlpi_phnum;++i) {
         const auto& ph=info->dlpi_phdr[i];
+        if(ph.p_type==PT_LOAD&&(ph.p_flags&PF_W)&&initCountRva>=ph.p_vaddr&&
+           initCountRva-ph.p_vaddr<=ph.p_memsz&&ph.p_memsz-(initCountRva-ph.p_vaddr)>=sizeof(uint32_t))
+            image.initCountMapped=true;
         if(ph.p_type==PT_LOAD&&(ph.p_flags&PF_X)) {
             for(size_t j=0;j<hooks.size();++j)
                 if(hooks[j].rva>=ph.p_vaddr&&hooks[j].rva-ph.p_vaddr<=ph.p_memsz&&
@@ -159,10 +165,10 @@ bool installLifecycle073() {
     // Refuse late patching: this must run before Unity initializes the managed domain.
     void* lib=dlopen("libil2cpp.so",RTLD_NOW|RTLD_NOLOAD);
     if(!lib){__android_log_print(ANDROID_LOG_ERROR,tag,"IL2CPP not loaded at bootstrap boundary");return false;}
-    auto domain=reinterpret_cast<void*(*)()>(dlsym(lib,"il2cpp_domain_get"));
-    if(!domain||domain()){dlclose(lib);__android_log_print(ANDROID_LOG_ERROR,tag,"Managed startup already entered; hooks not installed");return false;}
     Image image{};dl_iterate_phdr(locate,&image);
-    if(!image.id){dlclose(lib);__android_log_print(ANDROID_LOG_ERROR,tag,"Unrecognized IL2CPP build ID");return false;}
+    if(!image.id||!image.initCountMapped){dlclose(lib);__android_log_print(ANDROID_LOG_ERROR,tag,"Unrecognized IL2CPP build ID/layout");return false;}
+    auto* initCount=reinterpret_cast<const uint32_t*>(image.base+initCountRva);
+    if(__atomic_load_n(initCount,__ATOMIC_ACQUIRE)!=0){dlclose(lib);__android_log_print(ANDROID_LOG_ERROR,tag,"Managed startup already entered; hooks not installed");return false;}
     long pageValue=sysconf(_SC_PAGESIZE);
     if(pageValue<4096||(pageValue&(pageValue-1))){dlclose(lib);return false;}
     size_t page=static_cast<size_t>(pageValue);
@@ -174,6 +180,7 @@ bool installLifecycle073() {
     }
     bool ok=true;
     for(auto& h:hooks)if(!prepare(h,page)){ok=false;break;}
+    if(ok&&__atomic_load_n(initCount,__ATOMIC_ACQUIRE)!=0)ok=false;
     if(ok)for(auto& h:hooks)if(!change(h,page,true)){ok=false;break;}
     if(!ok) {
         // Leave a trampoline mapped if rollback failed; its callback remains pass-through.
@@ -182,7 +189,7 @@ bool installLifecycle073() {
         dlclose(lib);__android_log_print(ANDROID_LOG_ERROR,tag,"Lifecycle install incomplete; routing disabled");return false;
     }
     enabled.store(true,std::memory_order_release);
-    __android_log_print(ANDROID_LOG_INFO,tag,"R073-002 four lifecycle bindings installed");
+    __android_log_print(ANDROID_LOG_INFO,tag,"R073-003 four lifecycle bindings installed");
     dlclose(lib);return true;
 #endif
 }

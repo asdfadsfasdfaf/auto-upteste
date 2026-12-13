@@ -172,7 +172,12 @@
       "token": "0x060005EA",
       "rva": "0x013EDBC4",
       "prologue": "f60f1df8f55301a9f37b02a996780290955802b0",
-      "signature": "static generic reference return(System.Uri,System.String)"
+      "signature": "static Gimmebreak.Backbone.Core.AsyncOperation<T>(System.Uri,System.String)"
     }
-  ]
+  ],
+  "runtimeStartupGuard": {
+    "rva": "0x06317770",
+    "size": 4,
+    "evidence": "Runtime::Init at 0x012605CC increments this counter at 0x01260678..0x01260688 before metadata initialization; verified BSS segment. Read only. Do not call il2cpp_domain_get before runtime initialization because it allocates the domain."
+  }
 }
