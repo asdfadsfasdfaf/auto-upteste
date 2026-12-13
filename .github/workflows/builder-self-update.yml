@@ -46,9 +46,9 @@ jobs:
           SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
           test -x "$SDK/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
-          test -d "$SDK/platforms/android-35" || sdkmanager "platforms;android-35"
-          test -x "$SDK/build-tools/35.0.0/aapt2" || sdkmanager "build-tools;35.0.0"
-          test -x "$SDK/ndk/27.0.12077973/ndk-build" || sdkmanager "ndk;27.0.12077973"
+          test -d "$SDK/platforms/android-35" || "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35"
+          test -x "$SDK/build-tools/35.0.0/aapt2" || "$SDK/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"
+          test -x "$SDK/ndk/27.0.12077973/ndk-build" || "$SDK/cmdline-tools/latest/bin/sdkmanager" "ndk;27.0.12077973"
           cd BuilderAndroid
           bash gradlew :app:assembleRelease --build-cache --max-workers=4
           cd ..
