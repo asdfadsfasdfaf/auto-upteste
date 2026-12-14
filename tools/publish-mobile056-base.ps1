@@ -23,7 +23,7 @@ try {
     gh auth status 1>$null
     if ($LASTEXITCODE -ne 0) { throw 'Faça login no gh antes de publicar.' }
     $sha = (Get-FileHash -LiteralPath $apk -Algorithm SHA256).Hash.ToUpperInvariant()
-    $tag = 'mobile056-base-' + (Get-Date -AsUTC -Format 'yyyyMMddHHmmss')
+    $tag = 'mobile056-base-' + [DateTime]::UtcNow.ToString('yyyyMMddHHmmss')
     $assetName = 'OldGuys-056-base.apk'
     $releaseAsset = "$apk#$assetName"
     gh release create $tag $releaseAsset -R $repo --title "Old Guys 0.56 APK-base $tag" --notes 'APK-base completo para o Builder mobile.'
