@@ -1,0 +1,36 @@
+name: Gerar recurso de entrada azul 0.56 principal
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/mobile056-blue-startup.yml'
+      - 'tools/mobile056-blue-startup.py'
+
+permissions:
+  contents: read
+
+jobs:
+  cosmetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Instalar leitor Unity validado
+        run: python -m pip install 'UnityPy==1.25.4'
+      - name: Obter base exata e conferir hash
+        run: |
+          curl --fail --location --retry 2 --output base056.apk 'https://github.com/asdfadsfasdfaf/auto-upteste/releases/download/mobile056-stable-1796496178/OldGuys-056-stable-1796496178.apk'
+          echo '36e10cb7e946d68872fae9162d226ae4f3c24942bb7e47692ec733f6a42eb3a3  base056.apk' | sha256sum -c -
+      - name: Gerar e reabrir somente o recurso de entrada
+        run: python tools/mobile056-blue-startup.py base056.apk patch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mobile056Splash_Blue
+          path: patch/
+          if-no-files-found: error
+          retention-days: 14
