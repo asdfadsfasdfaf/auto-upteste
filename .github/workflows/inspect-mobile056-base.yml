@@ -1,0 +1,44 @@
+name: Inventário somente leitura do APK-base 0.56
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/inspect-mobile056-base.yml'
+      - 'tools/inspect-mobile056-base.py'
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Obter release publicada (somente leitura)
+        shell: bash
+        run: |
+          mkdir -p report
+          curl --fail --location --retry 2 --output base056.apk 'https://github.com/asdfadsfasdfaf/auto-upteste/releases/download/mobile056-stable-1796496178/OldGuys-056-stable-1796496178.apk'
+          echo '36e10cb7e946d68872fae9162d226ae4f3c24942bb7e47692ec733f6a42eb3a3  base056.apk' | sha256sum -c -
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Instalar leitor de recursos Unity
+        run: python -m pip install 'UnityPy>=1.20,<2'
+      - name: Inventariar inicialização Unity
+        run: python tools/inspect-mobile056-base.py base056.apk report
+      - name: Conferir pacote e certificado
+        shell: bash
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          BT="$SDK/build-tools/35.0.0"
+          if [ -x "$BT/aapt" ]; then "$BT/aapt" dump badging base056.apk | grep '^package:' > report/android-package.txt; fi
+          if [ -x "$BT/apksigner" ]; then "$BT/apksigner" verify --print-certs base056.apk > report/signature.txt; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mobile056-base-inventory
+          path: report/
+          retention-days: 7
