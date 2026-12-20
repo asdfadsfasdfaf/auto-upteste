@@ -39,32 +39,6 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: false
-      - name: Obter recurso de entrada azul validado
-        uses: actions/download-artifact@v4
-        continue-on-error: true
-        with:
-          name: Mobile056Splash_Blue
-          path: /tmp/startup056-patch
-          github-token: ${{ github.token }}
-          repository: asdfadsfasdfaf/auto-upteste
-          run-id: 50093098574
-      - name: Incorporar entrada azul ao Builder
-        shell: bash
-        run: |
-          set -euo pipefail
-          SRC=/tmp/startup056-patch/alteracoes-apk/assets/bin/Data/data.unity3d
-          if [ ! -s "$SRC" ]; then
-            mkdir -p /tmp/startup056-patch
-            curl --fail --location --retry 2 --output /tmp/startup056-base.apk 'https://github.com/asdfadsfasdfaf/auto-upteste/releases/download/mobile056-stable-1796496178/OldGuys-056-stable-1796496178.apk'
-            echo '36e10cb7e946d68872fae9162d226ae4f3c24942bb7e47692ec733f6a42eb3a3  /tmp/startup056-base.apk' | sha256sum -c -
-            gh api 'repos/asdfadsfasdfaf/auto-upteste/contents/tools/mobile056-blue-startup.py?ref=d5f2ede4321dfff51de46bc9f217b57d817c3eab' --jq .content | base64 --decode > /tmp/mobile056-blue-startup.py
-            python3 -m venv /tmp/startup056-env
-            /tmp/startup056-env/bin/pip install 'UnityPy==1.25.4'
-            /tmp/startup056-env/bin/python /tmp/mobile056-blue-startup.py /tmp/startup056-base.apk /tmp/startup056-patch
-          fi
-          printf '%s  %s\n' 'f92d2c56a20b01581e2621e90232777e490680471cbf21617eef7e04b93cd757' "$SRC" | sha256sum -c -
-          mkdir -p BuilderAndroid/app/src/main/assets/startup056
-          cp "$SRC" BuilderAndroid/app/src/main/assets/startup056/data.unity3d
       - name: Preparar assinatura protegida
         shell: bash
         run: |
