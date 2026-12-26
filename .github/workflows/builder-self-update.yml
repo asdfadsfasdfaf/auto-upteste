@@ -39,16 +39,20 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: false
-      - name: Validar abertura nativa do perfil principal
+      - name: Recuperar dados Unity originais e identificar a versão 84
         shell: bash
         run: |
           curl --fail --location --retry 2 --proto '=https' --proto-redir '=https' --output /tmp/startup056-base.apk 'https://github.com/asdfadsfasdfaf/auto-upteste/releases/download/mobile056-stable-1796496178/OldGuys-056-stable-1796496178.apk'
           echo '36e10cb7e946d68872fae9162d226ae4f3c24942bb7e47692ec733f6a42eb3a3  /tmp/startup056-base.apk' | sha256sum -c -
-          python3 -m venv /tmp/startup056-env
-          /tmp/startup056-env/bin/pip install 'UnityPy==1.25.4'
-          /tmp/startup056-env/bin/python BuilderAndroid/tools/native-startup056.py /tmp/startup056-base.apk BuilderAndroid/tools BuilderAndroid/app/src/main/assets/startup056
-          test -s BuilderAndroid/app/src/main/assets/startup056/data.unity3d
-          test -s BuilderAndroid/app/src/main/assets/startup056/metadata.json
+          set -euo pipefail
+          dest=BuilderAndroid/app/src/main/assets/startup056
+          mkdir -p "$dest"
+          unzip -p /tmp/startup056-base.apk assets/bin/Data/data.unity3d > "$dest/data.unity3d"
+          echo "0de81484190278ebe1d2d45fd574ad52aaf08aac771a6222278194a2e5757bf2  $dest/data.unity3d" | sha256sum -c -
+          gh release download builder-v84 --repo asdfadsfasdfaf/builder-mobile -p app-release.apk -O /tmp/previous84.apk
+          echo '190e0b92699b2ba15f14c1b094bbe6f9828dda0e120be6812deab13520afa705  /tmp/previous84.apk' | sha256sum -c -
+          unzip -p /tmp/previous84.apk assets/startup056/metadata.json > "$dest/previous84.json"
+          jq -e '.schema == 84 and (.outputSha256 | test("^[0-9a-f]{64}$"))' "$dest/previous84.json"
       - name: Preparar assinatura protegida
         shell: bash
         run: |
