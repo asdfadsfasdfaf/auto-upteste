@@ -39,6 +39,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: false
+      - name: Validar abertura nativa do perfil principal
+        shell: bash
+        run: |
+          curl --fail --location --retry 2 --proto '=https' --proto-redir '=https' --output /tmp/startup056-base.apk 'https://github.com/asdfadsfasdfaf/auto-upteste/releases/download/mobile056-stable-1796496178/OldGuys-056-stable-1796496178.apk'
+          echo '36e10cb7e946d68872fae9162d226ae4f3c24942bb7e47692ec733f6a42eb3a3  /tmp/startup056-base.apk' | sha256sum -c -
+          python3 -m venv /tmp/startup056-env
+          /tmp/startup056-env/bin/pip install 'UnityPy==1.25.4'
+          /tmp/startup056-env/bin/python BuilderAndroid/tools/native-startup056.py /tmp/startup056-base.apk BuilderAndroid/tools BuilderAndroid/app/src/main/assets/startup056
+          test -s BuilderAndroid/app/src/main/assets/startup056/data.unity3d
+          test -s BuilderAndroid/app/src/main/assets/startup056/metadata.json
       - name: Preparar assinatura protegida
         shell: bash
         run: |
