@@ -1,2 +1,2 @@
-Builder v107 - publish verified test revision and reconcile signed manifest
-Requested source: 5d20de04b3d2c7d0e60870e1778e27cc9f69d5bc
+Builder v108 - in-game signed downloads and parallel APK verification
+Requested source: 7dc4802061dbfd362f2e6dbabde3c1db7f04dd3e
