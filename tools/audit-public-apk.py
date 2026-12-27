@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Independent fail-closed check for distribution APKs (no private keys)."""
+import hashlib
 import io
 import re
 import struct
@@ -119,7 +120,12 @@ def audit_entries(z, depth=0, budget=None):
 def audit(path):
     with zipfile.ZipFile(path) as z:
         audit_entries(z)
-        entry = z.getinfo("lib/arm64-v8a/libsgdashmobile.so")
+        require(not any(n.lower().endswith(("/libsgdashmobile.so", "/libsgdashmob.so", "/libx7r2.so"))
+                        for n in z.namelist()), "Biblioteca antiga no APK")
+        loader = z.getinfo("classes6.dex")
+        require(loader.file_size <= 65536 and hashlib.sha256(z.read(loader)).hexdigest()
+                == "f125334d02abe1068bfd23b4a5320e5d9f10ee3a635b809da98284e5b53991ad", "Carregador ReStumbled inválido")
+        entry = z.getinfo("lib/arm64-v8a/libReStumbled.so")
         require(64 <= entry.file_size <= 128*1024*1024, "Biblioteca ausente/inválida")
         audit_elf(z.read(entry))
     print("Auditoria ZIP/ELF aprovada.")
