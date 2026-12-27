@@ -1,2 +1,2 @@
-Builder v108 - in-game signed downloads and parallel APK verification
-Requested source: 7dc4802061dbfd362f2e6dbabde3c1db7f04dd3e
+Builder v109 - optional precompile on launch and faster verified reuse
+Requested source: 0f7b97a0605240cf0e2feaa81e7a2eff5384cfbc
