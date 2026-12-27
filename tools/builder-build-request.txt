@@ -1,2 +1,2 @@
-Builder v101 - Discord Rich Presence for Android 0.56
-Requested source: c623fe5df8d68aec354647f0fbdb0d2e8e4194dd
+Builder v102 - Discord lifecycle
+Requested source: a0bc4d2b0a4a78eb5c94caaeb97dcde47f8c15d0
