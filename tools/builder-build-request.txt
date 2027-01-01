@@ -1,2 +1,2 @@
-Builder v115 - fix prepared revision, native UI delta local-test importer, keep managed APK-base intact
-Requested source: 21023ed9a1a8f53f562b6ca20cb7f31f9e0c21a3
+Builder v116 - parallel local code generation
+Requested source: 955d1bcd6222e593fd2650689d2321574db3cc8e
