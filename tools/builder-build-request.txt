@@ -1,2 +1,2 @@
-Builder v124 - perfil local R787 de todas as variantes nativas de recompensa; APK-base original e distribuição do jogo preservados
-Requested source: 4c941dbb2e380af892d5aa3261bdda35418fdb1c
+Builder v125 - perfil R790 de decoracao nativa, geometria original preservada, apenas teste local; distribuicao do jogo intacta
+Requested source: f28a4a2eba064bac2cf172d1228be8ea551cf59a
