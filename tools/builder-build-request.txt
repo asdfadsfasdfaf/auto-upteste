@@ -1,2 +1,2 @@
-Builder v122 - catálogo Breck + kit nativo combinado em modo exclusivo; modo normal e publicação protegida preservados
-Requested source: 3ffe1f32c2b3d4f560a9e119eaff666bdb1ed24b
+Builder v123 - perfil local de UI Unity serializada R786; APK-base original e distribuição do jogo preservados
+Requested source: 3ef19af16f0640acd8e76234c5245908efca7390
