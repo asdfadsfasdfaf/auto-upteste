@@ -1,2 +1,2 @@
-Builder v119 - cache stable C++ prefix before LobbyRepair268
-Requested source: 072d2bab9dd2b8fb05cd182e66ac1d42d8618513
+Builder v120 - recuperação local ARM64 direta sem LTO/PCH/artefatos antigos
+Requested source: b6791dbe1f834570ff7e52b3fdb77fa2eb961425
