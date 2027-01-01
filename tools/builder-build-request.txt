@@ -1,2 +1,2 @@
-Builder v123 - perfil local de UI Unity serializada R786; APK-base original e distribuição do jogo preservados
-Requested source: 3ef19af16f0640acd8e76234c5245908efca7390
+Builder v124 - perfil local R787 de todas as variantes nativas de recompensa; APK-base original e distribuição do jogo preservados
+Requested source: 4c941dbb2e380af892d5aa3261bdda35418fdb1c
