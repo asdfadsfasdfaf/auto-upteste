@@ -1,2 +1,2 @@
-Builder v117 - global scope PCH boundary fix
-Requested source: 6a192c92e9de6bd8d74c80f682e2d31ec2836552
+Builder v118 - opt-in revision preparation and empty recorder retry
+Requested source: dadacc1c7b2488bb7bd629fc6c34dd0c03bd77d3
