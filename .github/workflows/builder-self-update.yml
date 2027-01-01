@@ -25,13 +25,34 @@ jobs:
       NEXUS_BUILDER_KEY_PASSWORD: ${{ secrets.NEXUS_BUILDER_KEY_PASSWORD }}
       GH_TOKEN: ${{ secrets.BUILDER_REPO_TOKEN }}
     steps:
+      - name: Resolve immutable requested Builder source
+        id: request
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          request=$(gh api "repos/$GITHUB_REPOSITORY/contents/tools/builder-build-request.txt?ref=$GITHUB_SHA" --jq '.content' | base64 --decode)
+          mapfile -t pins < <(printf '%s\n' "$request" | sed -nE 's/^Requested source: ([0-9a-f]{40})$/\1/p')
+          test "${#pins[@]}" -eq 1
+          echo "source=${pins[0]}" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
           repository: asdfadsfasdfaf/builder-mobile
           token: ${{ secrets.BUILDER_REPO_TOKEN }}
+          ref: ${{ steps.request.outputs.source }}
           fetch-depth: 1
           sparse-checkout: BuilderAndroid
           sparse-checkout-cone-mode: true
+      - name: Refuse stale or different Builder source
+        env:
+          REQUESTED_SOURCE: ${{ steps.request.outputs.source }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$REQUESTED_SOURCE"
+          test "$(git ls-remote origin refs/heads/main | awk '{print $1}')" = "$REQUESTED_SOURCE"
+          echo "Verified Builder source: $REQUESTED_SOURCE"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -61,10 +82,15 @@ jobs:
           chmod 600 "$NEXUS_BUILDER_KEYSTORE"
       - name: Compilar e publicar
         shell: bash
+        env:
+          REQUESTED_SOURCE: ${{ steps.request.outputs.source }}
         run: |
+          set -euo pipefail
           SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
           test -x "$SDK/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          set +o pipefail
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
+          set -o pipefail
           test -d "$SDK/platforms/android-35" || "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35"
           test -x "$SDK/build-tools/35.0.0/aapt2" || "$SDK/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"
           test -x "$SDK/ndk/27.0.12077973/ndk-build" || "$SDK/cmdline-tools/latest/bin/sdkmanager" "ndk;27.0.12077973"
@@ -75,6 +101,32 @@ jobs:
           VERSION_CODE=$(sed -nE 's/^\s*versionCode\s+([0-9]+).*$/\1/p' BuilderAndroid/app/build.gradle | head -1)
           VERSION_NAME=$(sed -nE "s/^\s*versionName\s+'([^']+)'.*$/\1/p" BuilderAndroid/app/build.gradle | head -1)
           TAG="builder-v$VERSION_CODE"
+          # Keep the permanent Android update identity and reject a downgrade.
+          FEED=BuilderAndroid/builder-update.json
+          PREVIOUS_VERSION=$(jq -er '.versionCode | select(type=="number")' "$FEED")
+          PREVIOUS_SHA=$(jq -er '.sha256 | select(test("^[0-9a-f]{64}$"))' "$FEED")
+          test "$VERSION_CODE" -gt "$PREVIOUS_VERSION"
+          gh release download "builder-v$PREVIOUS_VERSION" --repo asdfadsfasdfaf/builder-mobile -p app-release.apk -O /tmp/previous-builder.apk
+          echo "$PREVIOUS_SHA  /tmp/previous-builder.apk" | sha256sum -c -
+          SIGNER="$SDK/build-tools/35.0.0/apksigner"
+          AAPT="$SDK/build-tools/35.0.0/aapt"
+          test -x "$SIGNER"; test -x "$AAPT"
+          previous_cert=$("$SIGNER" verify --print-certs /tmp/previous-builder.apk | awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ {print $NF}' | sort)
+          candidate_cert=$("$SIGNER" verify --print-certs "$APK" | awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ {print $NF}' | sort)
+          test -n "$previous_cert"; test "$previous_cert" = "$candidate_cert"
+          previous_pkg=$("$AAPT" dump badging /tmp/previous-builder.apk | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
+          candidate_pkg=$("$AAPT" dump badging "$APK" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
+          candidate_version=$("$AAPT" dump badging "$APK" | sed -n "s/^package: .*versionCode='\([^']*\)'.*/\1/p")
+          test -n "$previous_pkg"; test "$previous_pkg" = "$candidate_pkg"
+          test "$candidate_version" = "$VERSION_CODE"
+          echo "Builder signer, package and version verified."
+          # Unity output used by the local-only alias delta must be exact.
+          EXPECTED_UNITY=$(sed -nE 's/.*static final String SOURCE_SHA = "([0-9a-f]{64})";/\1/p' BuilderAndroid/app/src/main/java/com/restumbled/builder/NativeUiDelta056.java)
+          [[ "$EXPECTED_UNITY" =~ ^[0-9a-f]{64}$ ]]
+          ACTUAL_UNITY=$(unzip -p "$APK" assets/startup056/data.unity3d | sha256sum | awk '{print $1}')
+          test "$ACTUAL_UNITY" = "$EXPECTED_UNITY"
+          test "$(git rev-parse HEAD)" = "$REQUESTED_SOURCE"
+          test "$(git ls-remote origin refs/heads/main | awk '{print $1}')" = "$REQUESTED_SOURCE"
           if gh release view "$TAG" --repo asdfadsfasdfaf/builder-mobile >/dev/null 2>&1; then echo "Release já existe; publicação imutável."; exit 1; fi
           gh release create "$TAG" "$APK" --repo asdfadsfasdfaf/builder-mobile --title "Builder Mobile v$VERSION_CODE" --notes "Atualização automática assinada do Builder Mobile."
           SHA=$(sha256sum "$APK" | awk '{print $1}')

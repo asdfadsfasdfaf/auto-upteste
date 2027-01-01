@@ -1,2 +1,2 @@
-Builder v114 - test prepared local revision without resync
-Requested source: e5b5f82eae6e2635e75bf2adcfbfc0f0ff0dab8e
+Builder v115 - fix prepared revision, native UI delta local-test importer, keep managed APK-base intact
+Requested source: 21023ed9a1a8f53f562b6ca20cb7f31f9e0c21a3
