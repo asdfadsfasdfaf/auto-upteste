@@ -1,2 +1,2 @@
-Builder v121 - kit estático nativo e modo Breck exclusivo; compilação local ARM64 direta preservada
-Requested source: 2cafd422e2a820a64cbbd84f16cff926abeac36e
+Builder v122 - catálogo Breck + kit nativo combinado em modo exclusivo; modo normal e publicação protegida preservados
+Requested source: 3ffe1f32c2b3d4f560a9e119eaff666bdb1ed24b
