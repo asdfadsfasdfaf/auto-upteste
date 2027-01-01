@@ -1,2 +1,2 @@
-Builder v120 - recuperação local ARM64 direta sem LTO/PCH/artefatos antigos
-Requested source: b6791dbe1f834570ff7e52b3fdb77fa2eb961425
+Builder v121 - kit estático nativo e modo Breck exclusivo; compilação local ARM64 direta preservada
+Requested source: 2cafd422e2a820a64cbbd84f16cff926abeac36e
