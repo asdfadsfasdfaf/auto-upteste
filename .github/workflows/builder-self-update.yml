@@ -131,7 +131,13 @@ jobs:
           gh release create "$TAG" "$APK" --repo asdfadsfasdfaf/builder-mobile --title "Builder Mobile v$VERSION_CODE" --notes "Atualização automática assinada do Builder Mobile."
           SHA=$(sha256sum "$APK" | awk '{print $1}')
           SIZE=$(stat -c%s "$APK")
-          ASSET_API=$(gh api "repos/asdfadsfasdfaf/builder-mobile/releases/tags/$TAG" --jq '.assets[] | select(.name=="app-release.apk") | .url')
+          ASSET_INFO=$(gh api "repos/asdfadsfasdfaf/builder-mobile/releases/tags/$TAG" --jq '.assets[] | select(.name=="app-release.apk") | [.url,.size,.digest,.state] | @tsv')
+          test "$(printf '%s\n' "$ASSET_INFO" | wc -l)" -eq 1
+          IFS=$'\t' read -r ASSET_API ASSET_SIZE ASSET_DIGEST ASSET_STATE <<< "$ASSET_INFO"
+          [[ "$ASSET_API" =~ ^https://api\.github\.com/repos/asdfadsfasdfaf/builder-mobile/releases/assets/[0-9]+$ ]]
+          test "$ASSET_SIZE" = "$SIZE"
+          test "$ASSET_DIGEST" = "sha256:$SHA"
+          test "$ASSET_STATE" = uploaded
           python3 - "$VERSION_CODE" "$VERSION_NAME" "$ASSET_API" "$SHA" "$SIZE" <<'PY'
           import json, sys
           path='BuilderAndroid/builder-update.json'
